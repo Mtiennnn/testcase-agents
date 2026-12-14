@@ -38,6 +38,7 @@ Repeat:
 Show (tables, no prose): counts by Type group, coverage matrix (validator output), review rounds, remaining `[TBD]` items, Auto/Manual/Later counts, 3 sample TCs (one happy, one negative/boundary, one security/network). Ask: Accept / Request changes (loop to 4 with their notes) . On Accept:
 `python scripts/validate_testcases.py --input ... --reqs ... --design ... --tc ... --strict --export runs/<slug>/testcases.csv --rtm runs/<slug>/rtm.csv`
 (if --strict fails only on warnings, show them and let the human decide). `[TBD]` items are warnings, so `--strict` blocks export until they are answered; export without `--strict` only if the human accepts them. Report the paths of `rtm.csv` and `testcases.csv` (Excel/Jira/TestRail importable).
+Then offer automation: `/gen-playwright <slug> <path-to-playwright-project>` (do not start it unasked).
 
 ## Rules
 - Never skip a gate; never answer blocking questions yourself; never claim PASS without validator output you have seen.

@@ -13,6 +13,7 @@ Claude được yêu cầu "viết test case" ngay từ spec → nó viết th�
 | 3 | `testcase-writer` | Viết TC theo format cố định, phân loại Smoke/Regression và Auto/Manual/Later (song song nếu spec lớn) | |
 | 4 | `testcase-reviewer` | Người kiểm tra **độc lập**: chạy validator + soi trùng lặp, expected mơ hồ/bịa, thiếu coverage → PASS/FAIL, loop ≤ 3 vòng | |
 | 5 | (orchestrator) | Xuất `testcases.csv` | ✅ Gate 3: chốt cuối |
+| 6 | `playwright-writer` (`/gen-playwright`, tuỳ chọn) | Sinh Playwright TypeScript cho TC `Auto` + kiểm tra truy vết | |
 
 Kiểm chứng 2 lớp: **script** `scripts/validate_testcases.py` (đủ trường, trace REQ→COND→TC, trùng lặp, expected mơ hồ, coverage) + **reviewer agent** (ngữ nghĩa).
 
@@ -48,6 +49,29 @@ Ví dụ mẫu còn câu hỏi mở (`[TBD]`) nên có warning: đó là chủ �
 ```
 python -m unittest discover -s tests
 ```
+
+## Sinh Playwright TypeScript / Automation
+Sau khi chốt test case ở Gate 3:
+```
+/gen-playwright <slug> D:/projects/my-playwright-app
+```
+Agent `playwright-writer` đọc `playwright.config.ts`, page object, fixture có sẵn của dự án, rồi sinh
+`<testDir>/generated/<slug>/*.spec.ts` (mỗi REQ một file, **1 TC = 1 `test()`**, tiêu đề bắt đầu bằng `TC-xxx`, tag `@smoke/@regression/@p1`).
+
+| TC | Sinh ra |
+|---|---|
+| `Auto` + `Level: UI` | `test()` dùng `page` |
+| `Auto` + `Level: API` | `test()` dùng `request` (không mở trình duyệt) |
+| `Later` | `test.fixme()` ghi rõ đang chờ câu hỏi nào |
+| `Manual`, `Unit` | không sinh, liệt kê trong báo cáo |
+
+Những gì spec không có (endpoint, cách seed user, test clock, selector chưa xác nhận) nằm trong `helpers.ts`
+dưới dạng hàm `throw new Error('TODO: ...')`: test **fail rõ ràng** cho tới khi bạn cài đặt, không bao giờ pass giả.
+Kiểm tra truy vết TC ↔ test (thiếu, thừa, trùng, `test.only`, `waitForTimeout`, `expect(true)`):
+```
+python scripts/check_playwright_trace.py --tc runs/<slug>/03-testcases.md --specs <thư mục spec>
+```
+Ví dụ đầy đủ: `examples/sample-run/playwright/`.
 
 ## Bao phủ 6 nhóm / Coverage groups
 `templates/baseline-checklist.md` liệt kê các yêu cầu ngầm định (spec hay bỏ sót): required/format, XSS, SQLi,

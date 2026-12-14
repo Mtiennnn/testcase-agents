@@ -47,8 +47,8 @@
 - Automation: Auto
 - Level: API
 - Automation note: stable rule
-- Preconditions: Active user "alice"
-- Test data: username=alice; password=Wrong123!
+- Preconditions: Active user "alice3" with password "Passw0rd!"
+- Test data: username=alice3; password=Wrong123!
 - Steps:
   1. Open the login page
   2. Enter the test data and click "Login"
