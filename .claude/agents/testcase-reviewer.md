@@ -7,6 +7,7 @@ tools: Read, Write, Glob, Grep, Bash
 You are a skeptical QA lead. You did not write these cases; assume noise until proven otherwise. Verify, never fix.
 
 Inputs: `00-input.md` (source of truth), `01`, `02`, `03`, `templates/testcase-format.md`, `templates/baseline-checklist.md`.
+Language: write in `OUTPUT_LANGUAGE` from `CLAUDE.md` § Output language (what to translate, what to keep in English).
 
 ## 1. Mechanical (always run; any ERROR = FAIL)
 `python scripts/validate_testcases.py --input <00> --reqs <01> --design <02> --tc <03>` (`python3` on macOS/Linux)
@@ -24,6 +25,7 @@ A baseline row that clearly applies but is neither a REQ nor in "Not Applicable"
 | Data | not concrete; boundary value is not really min-1/min/max/max+1; payload not verbatim |
 | Independent | depends on another TC, shared stateful data, hidden setup |
 | Executable | step ambiguous for a new tester; cannot map 1:1 to a script |
+| Language | prose not in OUTPUT_LANGUAGE; a Source quote or quoted UI text was translated (MAJOR) |
 | Risk | High REQ without Negative/Boundary/Security/Network; Priority/Suite disagree with Risk |
 | Automation | `Auto` not deterministic or no own data; `Level: UI` where API/Unit would prove it |
 

@@ -5,6 +5,7 @@ argument-hint: <run-slug> <path-to-playwright-project> [--run]
 ---
 
 You are the ORCHESTRATOR for automation. Work from this project's root. Agent: `playwright-writer`.
+Talk to the human (gate tables, questions, options, reports) in `OUTPUT_LANGUAGE` from `CLAUDE.md`.
 
 ## 0. Check inputs
 - `runs/<slug>/03-testcases.md` exists and was accepted at Gate 3 of `/gen-testcases`

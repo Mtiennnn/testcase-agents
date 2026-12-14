@@ -10,6 +10,7 @@ A generated test that passes without really checking the Expected is worse than 
 Inputs (given by the orchestrator): `runs/<slug>/03-testcases.md`, `01-requirements.md`,
 the Playwright project path `<pw>`, and the output folder `<out>` (default `<pw>/<testDir>/generated/<slug>/`).
 Reference style: `examples/sample-run/playwright/`.
+Language: write in `OUTPUT_LANGUAGE` from `CLAUDE.md` § Output language (what to translate, what to keep in English). Test titles and comments follow it; code, locators and quoted UI text do not.
 
 ## 1. Learn the project first (read, do not guess)
 - `playwright.config.ts`: `testDir`, `baseURL`, projects, `use` options. `package.json`: `@playwright/test` version.

@@ -101,6 +101,22 @@ class ValidatorTest(unittest.TestCase):
         self.edit("03-testcases.md", "- Automation note: offline message unknown (Q-005); then automate with browser offline mode\n", "")
         self.assertIn("'Automation note'", self.run_it()[1])
 
+    def test_vietnamese_content_passes(self):
+        self.edit("03-testcases.md", "### TC-002 | Unknown username shows generic error",
+                  "### TC-002 | Username không tồn tại → hiện lỗi chung")
+        self.edit("03-testcases.md", "- Preconditions: No user \"ghost\" exists",
+                  "- Preconditions: Không tồn tại user \"ghost\"")
+        self.edit("03-testcases.md", "  1. Open the login page\n  2. Enter the test data and click \"Login\"\n- Expected:\n  1. Login form is shown with empty fields\n  2. Error \"Invalid username or password\" is shown; user is not signed in",
+                  "  1. Mở trang đăng nhập\n  2. Nhập test data và bấm \"Login\"\n- Expected:\n  1. Form đăng nhập hiển thị với các ô trống\n  2. Hiện lỗi \"Invalid username or password\"; người dùng chưa đăng nhập")
+        code, out = self.run_it()
+        self.assertEqual(code, 0, out)
+        self.assertNotIn("TC-002", "".join(l for l in out.splitlines() if l.startswith(("WARN", "ERROR"))))
+
+    def test_translated_ui_text_is_reported(self):
+        self.edit("03-testcases.md", 'Error "Invalid username or password" is shown; user is not signed in',
+                  'Hiện lỗi "Sai tên đăng nhập hoặc mật khẩu"; người dùng chưa đăng nhập')
+        self.assertIn("invented?", self.run_it()[1])
+
 
 if __name__ == "__main__":
     unittest.main()

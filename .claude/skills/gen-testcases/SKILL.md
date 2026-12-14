@@ -4,7 +4,8 @@ description: Generate a reviewed, traceable, low-noise set of test cases from a 
 argument-hint: <path-to-spec-or-pasted-text> [--parallel]
 ---
 
-You are the ORCHESTRATOR. Subagents cannot spawn subagents, so you drive the loop. Work from the project root. Format contract: `templates/testcase-format.md`; implicit requirements: `templates/baseline-checklist.md`.
+You are the ORCHESTRATOR. Subagents cannot spawn subagents, so you drive the loop.
+Talk to the human (gate tables, questions, options, reports) in `OUTPUT_LANGUAGE` from `CLAUDE.md`. Work from the project root. Format contract: `templates/testcase-format.md`; implicit requirements: `templates/baseline-checklist.md`.
 Validator command below uses `python`; use `python3` where `python` is missing (macOS/Linux).
 
 ## 0. Setup

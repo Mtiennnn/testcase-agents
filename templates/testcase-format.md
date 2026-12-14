@@ -1,7 +1,8 @@
 # Format contract (single source of truth)
 
 All agents and `scripts/validate_testcases.py` follow this. Keys stay in English
-(parseable); the *content* is written in the language of the input spec.
+(parseable); the *content* is written in `OUTPUT_LANGUAGE` (see `CLAUDE.md` § Output language).
+Source quotes and UI text in "double quotes" are never translated.
 Implicit requirements (security, network, UI...) come from `templates/baseline-checklist.md`.
 
 ## 01-requirements.md

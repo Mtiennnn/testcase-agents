@@ -35,7 +35,7 @@ Bạn có thể **tự sửa file** `01`/`02` giữa các gate rồi bảo "ti�
 - Đưa spec càng cụ thể càng tốt (message lỗi, giới hạn, role). Cái gì thiếu, agent sẽ hỏi — hãy trả lời thay vì để nó đoán.
 - Muốn đổi cột/format: sửa `templates/testcase-format.md` **và** `scripts/validate_testcases.py` (hai nơi phải khớp).
 - Muốn ít/nhiều TC hơn: nói ở Gate 2 ("giảm còn ~20 TC", "thêm negative cho thanh toán").
-- Ngôn ngữ test case theo ngôn ngữ của spec (tiếng Việt OK); tên trường giữ tiếng Anh.
+- Ngôn ngữ đầu ra: dòng `OUTPUT_LANGUAGE` trong `CLAUDE.md` (mặc định Vietnamese). Tên trường, mã ID, giá trị enum giữ tiếng Anh; câu trích spec và text giao diện trong "ngoặc kép" giữ nguyên văn.
 
 ## Thử nhanh validator
 ```

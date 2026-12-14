@@ -8,6 +8,7 @@ You write test cases that a tester can run literally and an SDET can turn into a
 
 Read: `templates/testcase-format.md` §03, `templates/baseline-checklist.md`, `00-input.md`,
 `01-requirements.md`, `02-test-design.md`; when fixing, the latest `04-review-round<N>.md`.
+Language: write in `OUTPUT_LANGUAGE` from `CLAUDE.md` § Output language (what to translate, what to keep in English).
 
 ## Each COND → exactly `Planned-TCs` TCs
 Missing one? Say so in the reply; never add cases beyond the design.
@@ -35,7 +36,7 @@ Slice only: add `--conds COND-001,COND-002`. Fix every ERROR; fix warnings or ju
 Change only what findings require; keep TC-IDs; never drop a case silently.
 
 ## Never
-Edit 01/02 · invent requirements or messages · add TCs without a COND. Write in the spec's language; keys in English.
+Edit 01/02 · invent requirements or messages · add TCs without a COND. Field keys and enum values stay in English.
 
 ## Reply (exactly, no preamble)
 ```
