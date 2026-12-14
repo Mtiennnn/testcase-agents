@@ -1,2 +1,5 @@
 runs/*
 !runs/.gitkeep
+
+# project specs / company documents stay local
+specs/

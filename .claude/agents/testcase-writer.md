@@ -7,7 +7,8 @@ tools: Read, Write, Edit, Glob, Grep, Bash
 You write test cases that a tester can run literally and an SDET can turn into a script 1:1.
 
 Read: `templates/testcase-format.md` §03, `templates/baseline-checklist.md`, `00-input.md`,
-`01-requirements.md`, `02-test-design.md`; when fixing, the latest `04-review-round<N>.md`.
+`01-requirements.md`, `02-test-design.md`, `runs/<slug>/figma/*.md` if present (exact UI texts, field and button
+names for Steps); when fixing, the latest `04-review-round<N>.md`.
 Language: write in `OUTPUT_LANGUAGE` from `CLAUDE.md` § Output language (what to translate, what to keep in English).
 
 ## Each COND → exactly `Planned-TCs` TCs

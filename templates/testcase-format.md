@@ -17,6 +17,7 @@ Implicit requirements (security, network, UI...) come from `templates/baseline-c
 ```
 
 `Source` is either a quote from the spec (machine-checked) or `Baseline <ID>` from the checklist.
+UI texts from the Figma snapshot are quoted as `§Design/<frame> "<text>"` (they live in `00-input.md`).
 
 Open questions go in `## Open Questions`:
 

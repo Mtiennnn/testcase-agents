@@ -1,7 +1,7 @@
 ---
 name: gen-testcases
 description: Generate a reviewed, traceable, low-noise set of test cases from a spec/user stories using a multi-agent loop (analyst -> designer -> writer -> reviewer) with human approval gates. Use when the user asks to generate/write test cases from requirements.
-argument-hint: <path-to-spec-or-pasted-text> [--parallel]
+argument-hint: <path-to-spec-or-pasted-text | figma links> [--ui-only] [--parallel]
 ---
 
 You are the ORCHESTRATOR. Subagents cannot spawn subagents, so you drive the loop.
@@ -14,6 +14,44 @@ Validator command below uses `python`; use `python3` where `python` is missing (
   designer to keep existing REQ/COND/TC IDs, never reuse a deleted ID, and report added / changed / removed items
   at each gate. A bug that escaped to production counts as a change: add it to `00-input.md` with its ticket ID.
 - If input is empty or a single vague sentence, ask the human for the spec first.
+- Files the spec references (PDF pages, images, `.yaml`/`.json` API contracts): copy them into `runs/<slug>/` too.
+
+## 0b. Design snapshot from Figma  (only if the input has `figma.com/design/...` links)
+The analyst cannot call Figma, so YOU snapshot the design into files once; every agent then reads files.
+- Tools: the Figma connector/MCP (`get_design_context`, `get_screenshot`, `get_metadata`, `whoami`). Not available →
+  tell the human how to connect it (desktop app: Connect Figma; terminal: `claude mcp add --transport http figma
+  https://mcp.figma.com/mcp`, then `/mcp`) or to export the frames as PNG next to the spec. Never guess a design.
+- One frame = one link with `node-id` ("Copy link to selection"). A link without `node-id`: call `get_metadata`
+  once (no nodeId) to list pages/frames and ask the human which frames matter. Max ~10 frames per run.
+- **Calls are rate-limited** (Starter plans / View seats get very few per month): reuse
+  `runs/<slug>/figma/<node>.md` if it exists unless the human says the design changed; never re-fetch to "double check".
+  Rate-limit or permission error → run `whoami`, report plan/seat, fall back to exported PNGs.
+- Per frame: one `get_design_context` (screenshot included; follow the guidance resource the tool requires).
+  Write `runs/<slug>/figma/<node>.md` - facts only, no generated code:
+  ```
+  # <frame name> | <link> | fetched <date>
+  ## Texts (verbatim)      every label, placeholder, button, helper and error text exactly as drawn
+  ## Controls              field/control type, required marker, hints (max length, format), default value
+  ## States                error / empty / loading / disabled / success variants shown in this frame
+  ## Navigation            where buttons/links go (get_interaction_context only if the flow matters)
+  ```
+  Save the screenshot as `runs/<slug>/figma/<node>.png` when its URL can be downloaded.
+- Append to `00-input.md` a section `## Design (Figma snapshot)`: per frame its name, link and the Texts list
+  verbatim. This makes design texts quotable: validators check quotes against `00-input.md`.
+- Figma shows UI, not business rules. Spec vs design conflict (text, field, flow) → tell the analyst; it becomes an
+  Open Question (`[BLOCKING]` if it changes an Expected result).
+
+## 0c. UI-only mode  (`--ui-only`, or the human says "chỉ test UI")
+Scope = what the design shows. Tell every agent "UI-only run" and enforce:
+- Source = Figma snapshot (and spec lines about UI). No business rules, security, network or perf REQs.
+- Per frame, REQs only for what is drawn: exact texts (title, label, placeholder, button, helper, drawn error text),
+  elements present and their order, control type (password masked, dropdown, checkbox), required markers,
+  default values, drawn states (default / focus / error / disabled / loading / empty / success), navigation a
+  button or link triggers, responsive variants if separate frames exist.
+- Questions only for UI gaps (a state not drawn, a text cut off, mobile frame missing); never ask business rules.
+- Coverage groups other than UI go to `## Not Tested` as `- Happy|Negative|Boundary|Security|Network: UI-only run`.
+- Type: UI (Positive for a navigation flow). Level: UI. Visual look (spacing, colour, font) = `Automation: Manual`
+  or a Playwright `toHaveScreenshot` baseline - say which in `Automation note`.
 
 ## 1. Requirements  (agent: requirement-analyst)
 Run it. Then **HIL GATE 1**:

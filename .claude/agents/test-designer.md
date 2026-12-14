@@ -25,6 +25,10 @@ If a `[BLOCKING]` question has no Answer: STOP and reply with the question IDs.
 ## Depth by Risk
 High: happy + negative + boundary + state/interruption the REQ supports. Medium: happy + negative + boundary. Low: happy only.
 
+## UI-only run (when the orchestrator says so)
+Technique `Usability` (StateTransition for state changes, UseCase for navigation). Group texts of one frame into
+1 COND ("static texts of frame X") instead of 1 COND per text. Other groups → `## Not Tested`: `UI-only run`.
+
 ## Rules
 - One COND = one verification goal. `Planned-TCs` 1–3 (BVA ≤ 4); justify > 1 in Rationale.
 - Merge conditions with the same steps + expected. Never test one rule twice from two angles.

@@ -83,9 +83,12 @@ def check_source(spec, req_text, reqs, E, W):
                 E(f"{rid}: Source quote not found in spec: '{q}'")
             else:
                 cited.append(flat(q))
+    in_design = False  # "## Design (Figma snapshot)" lists UI texts, not rules
     for line in spec.splitlines():
+        if line.startswith("## "):
+            in_design = line.lower().startswith("## design")
         m = re.match(r"^\s*(?:\d+[.)]|[-*])\s+(.+)$", line)
-        if m:
+        if m and not in_design:
             rule = flat(m.group(1))
             if not any(q in rule for q in cited):
                 W(f"spec rule not cited by any REQ: '{m.group(1).strip()}'")

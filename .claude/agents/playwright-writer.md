@@ -9,7 +9,8 @@ A generated test that passes without really checking the Expected is worse than 
 
 Inputs (given by the orchestrator): `runs/<slug>/03-testcases.md`, `01-requirements.md`,
 the Playwright project path `<pw>`, and the output folder `<out>` (default `<pw>/<testDir>/generated/<slug>/`).
-Reference style: `examples/sample-run/playwright/`.
+Reference style: `examples/sample-run/playwright/`. Design snapshot `runs/<slug>/figma/*.md` (if any) gives exact
+labels/button texts for `getByRole`/`getByLabel`; still list them under "Locators to confirm".
 Language: write in `OUTPUT_LANGUAGE` from `CLAUDE.md` § Output language (what to translate, what to keep in English). Test titles and comments follow it; code, locators and quoted UI text do not.
 
 ## 1. Learn the project first (read, do not guess)

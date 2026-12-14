@@ -50,6 +50,23 @@ Ví dụ mẫu còn câu hỏi mở (`[TBD]`) nên có warning: đó là chủ �
 python -m unittest discover -s tests
 ```
 
+## Đọc thiết kế Figma
+Dán link Figma **từng frame** (chuột phải frame → *Copy link to selection*) vào spec:
+```markdown
+Figma:
+- Màn đăng nhập: https://www.figma.com/design/<fileKey>/...?node-id=12-34
+- Màn bị khoá:   https://www.figma.com/design/<fileKey>/...?node-id=12-56
+```
+Cần kết nối Figma (desktop app: **Connect Figma**; terminal: `claude mcp add --transport http figma https://mcp.figma.com/mcp`
+rồi `/mcp` để đăng nhập). Bước 0b của `/gen-testcases` đọc mỗi frame **một lần**, lưu `runs/<slug>/figma/<node>.md` + `.png`
+(text giao diện nguyên văn, control, trạng thái) và chép phần text vào `00-input.md`, nên text trên thiết kế được
+kiểm tra như text trong spec. Lần chạy sau dùng lại bản lưu (Figma giới hạn số lượt gọi, nhất là gói Starter / ghế View).
+Figma chỉ cho biết giao diện; quy tắc nghiệp vụ (giới hạn, thời gian, phân quyền) vẫn phải nằm trong spec.
+
+**Chỉ test UI:** `/gen-testcases specs/<module>/spec.md --ui-only` (spec có thể chỉ gồm link Figma). Sinh TC cho text
+nguyên văn, phần tử và thứ tự, loại control, trạng thái được vẽ (lỗi, disabled, loading, trống), điều hướng, responsive.
+Các nhóm khác ghi vào `## Not Tested` với lý do "UI-only run"; agent không hỏi quy tắc nghiệp vụ.
+
 ## Sinh Playwright TypeScript / Automation
 Sau khi chốt test case ở Gate 3:
 ```

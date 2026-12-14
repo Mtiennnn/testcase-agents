@@ -101,6 +101,16 @@ class ValidatorTest(unittest.TestCase):
         self.edit("03-testcases.md", "- Automation note: offline message unknown (Q-005); then automate with browser offline mode\n", "")
         self.assertIn("'Automation note'", self.run_it()[1])
 
+    def test_design_snapshot_texts_are_quotable_not_rules(self):
+        p = self.dir / "00-input.md"
+        p.write_text(p.read_text(encoding="utf-8") + "\n## Design (Figma snapshot)\n### Login | figma.com/x | fetched 2026-12-14\n"
+                     "- \"Đăng nhập\"\n- \"Quên mật khẩu?\"\n\n## Notes\n- New rule outside design\n", encoding="utf-8")
+        self.edit("03-testcases.md", "Login form is shown with empty username and password fields",
+                  'Form "Đăng nhập" is shown with empty username and password fields')
+        out = self.run_it()[1]
+        self.assertNotIn("Đăng nhập", out)            # quoted design text is known; design bullets are not rules
+        self.assertIn("New rule outside design", out)  # bullets after the design section are still checked
+
     def test_vietnamese_content_passes(self):
         self.edit("03-testcases.md", "### TC-002 | Unknown username shows generic error",
                   "### TC-002 | Username không tồn tại → hiện lỗi chung")
