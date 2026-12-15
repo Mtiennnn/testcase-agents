@@ -3,3 +3,5 @@ runs/*
 
 # project specs / company documents stay local
 specs/
+
+node_modules/

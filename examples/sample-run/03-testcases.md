@@ -266,4 +266,7 @@
   2. Click "Login"
 - Expected:
   1. The field shows mask characters only and has type=password
-  2. "Invalid username or password" is shown; the password field is empty; username field still contains ivan
+  2. Login fails and the form is reset safely:
+  - "Invalid username or password" is shown
+  - The password field is empty
+  - The username field still contains ivan

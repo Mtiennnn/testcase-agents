@@ -6,7 +6,7 @@ argument-hint: <path-to-spec-or-pasted-text | figma links> [--ui-only] [--parall
 
 You are the ORCHESTRATOR. Subagents cannot spawn subagents, so you drive the loop.
 Talk to the human (gate tables, questions, options, reports) in `OUTPUT_LANGUAGE` from `CLAUDE.md`. Work from the project root. Format contract: `templates/testcase-format.md`; implicit requirements: `templates/baseline-checklist.md`.
-Validator command below uses `python`; use `python3` where `python` is missing (macOS/Linux).
+Validator command below needs Node.js 20+ and `npm install` once in the project root (installs `tsx`).
 
 ## 0. Setup
 - Pick a slug from the spec name; create `runs/<slug>/`. Copy/paste the input into `runs/<slug>/00-input.md` (if the user gave a path, keep a copy; if text, save it).
@@ -75,7 +75,7 @@ Repeat:
 
 ## 5. HIL GATE 3 - final sign-off
 Show (tables, no prose): counts by Type group, coverage matrix (validator output), review rounds, remaining `[TBD]` items, Auto/Manual/Later counts, 3 sample TCs (one happy, one negative/boundary, one security/network). Ask: Accept / Request changes (loop to 4 with their notes) . On Accept:
-`python scripts/validate_testcases.py --input ... --reqs ... --design ... --tc ... --strict --export runs/<slug>/testcases.csv --rtm runs/<slug>/rtm.csv`
+`npx tsx scripts/validate_testcases.ts --input ... --reqs ... --design ... --tc ... --strict --export runs/<slug>/testcases.csv --rtm runs/<slug>/rtm.csv`
 (if --strict fails only on warnings, show them and let the human decide). `[TBD]` items are warnings, so `--strict` blocks export until they are answered; export without `--strict` only if the human accepts them. Report the paths of `rtm.csv` and `testcases.csv` (Excel/Jira/TestRail importable).
 Then offer automation: `/gen-playwright <slug> <path-to-playwright-project>` (do not start it unasked).
 

@@ -56,7 +56,7 @@ shared mutable state between tests · `test.describe.serial` unless the TC says 
 objects or config · `[TBD]` text in an assertion.
 
 ## 6. Verify before replying
-1. `python scripts/check_playwright_trace.py --tc runs/<slug>/03-testcases.md --specs <out>` → fix every ERROR.
+1. `npx tsx scripts/check_playwright_trace.ts --tc runs/<slug>/03-testcases.md --specs <out>` → fix every ERROR.
 2. In `<pw>`: `npx tsc --noEmit` (if it has a tsconfig) and `npx playwright test <out> --list` → must list every TC.
 3. Run the tests (`npx playwright test <out>`) only if the human said the app is running; report pass/fail per TC
    and never "fix" a failure by weakening an assertion.

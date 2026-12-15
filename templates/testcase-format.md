@@ -1,6 +1,6 @@
 # Format contract (single source of truth)
 
-All agents and `scripts/validate_testcases.py` follow this. Keys stay in English
+All agents and `scripts/validate_testcases.ts` follow this. Keys stay in English
 (parseable); the *content* is written in `OUTPUT_LANGUAGE` (see `CLAUDE.md` § Output language).
 Source quotes and UI text in "double quotes" are never translated.
 Implicit requirements (security, network, UI...) come from `templates/baseline-checklist.md`.
@@ -65,7 +65,10 @@ End the file with:
   1. Open the login page
   2. Enter the test data and click "Login"
 - Expected:
-  2. Error "Invalid username or password" is shown; user stays on login page; no session cookie set
+  2. Login is rejected:
+  - Error "Invalid username or password" is shown
+  - User stays on the login page
+  - No session cookie is set
 ```
 
 Type ↔ coverage group: Positive = Happy path · Negative · Boundary · UI (also legacy `Usability`)
@@ -75,6 +78,9 @@ Rules
 - Every TC traces to ≥1 REQ and exactly 1 COND.
 - `Expected` items are numbered by the step they verify; the LAST step MUST have one.
   Intermediate steps need an Expected only when there is something worth checking.
+- An Expected item with ONE check stays on one line. With 2+ checks, end the numbered line with a short
+  lead-in and a colon, then put each check on its own `- ` line under it (never join checks with `;`).
+  One observable fact per bullet, so a tester ticks them one by one and automation gets one assert each.
 - Expected = observable fact (UI text, status code, DB value, state). Never "works correctly".
 - One TC = one verification goal. No bundling of unrelated checks. Steps ≤ 6 where possible.
 - Independent: own Preconditions, own unique data (no user shared with a stateful TC),
