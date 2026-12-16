@@ -92,18 +92,14 @@ export function main(argv: string[] = process.argv.slice(2)): number {
     }
   }
 
+  const mustAutomate = Object.keys(tcs).filter((t) => tcs[t].Automation === "Auto" && ["UI", "API"].includes(tcs[t].Level));
+  for (const tid of mustAutomate) if (!found.has(tid)) errors.push(`${tid}: Auto ${tcs[tid].Level} TC has no Playwright test`);
   for (const [tid, f] of Object.entries(tcs)) {
-    if (f.Automation === "Auto" && (f.Level === "UI" || f.Level === "API") && !found.has(tid)) {
-      errors.push(`${tid}: Auto ${f.Level} TC has no Playwright test`);
-    }
     if (f.Automation === "Later" && !found.has(tid)) warns.push(`${tid}: Later TC has no test.fixme stub`);
   }
 
-  const auto = Object.entries(tcs)
-    .filter(([, f]) => f.Automation === "Auto" && (f.Level === "UI" || f.Level === "API"))
-    .map(([t]) => t);
-  console.log(`Spec files=${files.length}  tests with TC id=${found.size}  Auto UI/API TCs=${auto.length}  ` +
-    `covered=${auto.filter((t) => found.has(t)).length}`);
+  console.log(`Spec files=${files.length}  tests with TC id=${found.size}  Auto UI/API TCs=${mustAutomate.length}  ` +
+    `covered=${mustAutomate.filter((t) => found.has(t)).length}`);
   for (const m of errors) console.log("ERROR   " + m);
   for (const m of warns) console.log("WARN    " + m);
   const verdict = errors.length ? "FAIL" : "PASS";
