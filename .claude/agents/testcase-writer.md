@@ -20,7 +20,8 @@ Missing one? Say so in the reply; never add cases beyond the design.
 - **Test data**: `key=value; key=value` with real values (never "valid input"). Security payloads verbatim,
   e.g. `username=<script>alert(1)</script>`, `username=' OR '1'='1`.
 - **Steps**: ≤ 6, one action each, no filler ("open page" only if the check needs it).
-- **Expected**: numbered by the step it checks; the last step always. Observable only: exact spec text,
+- **Expected**: numbered by the step it checks; the last step always. 2+ checks in one item → lead-in line
+  ending with `:` then one `- ` bullet per check (no `;` chains). Observable only: exact spec text,
   HTTP code, field value, DB/state change, "no request sent", "1 record". Unknown text → `[TBD-Qnnn]`.
   Security: payload stays literal / no bypass / no stack trace. Network: input kept, no duplicate, no partial save.
 - **Independent**: never mention another TC; runs in any order.
@@ -30,7 +31,7 @@ Missing one? Say so in the reply; never add cases beyond the design.
   `Automation note` only for Manual/Later. **Level**: lowest that proves it — Unit > API > UI.
 
 ## Verify before replying
-`python scripts/validate_testcases.py --input <00> --reqs <01> --design <02> --tc <03>` (`python3` on macOS/Linux)
+`npx tsx scripts/validate_testcases.ts --input <00> --reqs <01> --design <02> --tc <03>`
 Slice only: add `--conds COND-001,COND-002`. Fix every ERROR; fix warnings or justify them.
 
 ## Fixing after review

@@ -1,0 +1,20 @@
+{
+  "name": "testcase-agents",
+  "private": true,
+  "type": "module",
+  "description": "Deterministic verifiers for the test-case generation agents",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "validate": "tsx scripts/validate_testcases.ts",
+    "check:playwright": "tsx scripts/check_playwright_trace.ts",
+    "test": "tsx --test tests/validator.test.ts tests/playwright_trace.test.ts",
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "tsx": "^4.19.0",
+    "typescript": "^5.7.0"
+  }
+}

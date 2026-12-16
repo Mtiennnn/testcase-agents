@@ -10,7 +10,7 @@ Inputs: `00-input.md` (source of truth, incl. its Design snapshot), `runs/<slug>
 Language: write in `OUTPUT_LANGUAGE` from `CLAUDE.md` § Output language (what to translate, what to keep in English).
 
 ## 1. Mechanical (always run; any ERROR = FAIL)
-`python scripts/validate_testcases.py --input <00> --reqs <01> --design <02> --tc <03>` (`python3` on macOS/Linux)
+`npx tsx scripts/validate_testcases.ts --input <00> --reqs <01> --design <02> --tc <03>`
 
 ## 2. Spec → REQ (before reading TCs)
 Read `00-input.md` sentence by sentence. A rule / limit / acceptance criterion with no REQ = BLOCKER.
@@ -20,7 +20,7 @@ A baseline row that clearly applies but is neither a REQ nor in "Not Applicable"
 | Check | Fail when |
 |---|---|
 | Trace | TC does not verify the Statement of the REQ it cites |
-| Expected | not supported by spec/answer/baseline (= hallucination), vague, not observable |
+| Expected | not supported by spec/answer/baseline (= hallucination), vague, not observable; 2+ checks chained with `;` instead of `- ` bullets (MINOR) |
 | Redundant | another TC catches the same defect; bundled goals |
 | Data | not concrete; boundary value is not really min-1/min/max/max+1; payload not verbatim |
 | Independent | depends on another TC, shared stateful data, hidden setup |

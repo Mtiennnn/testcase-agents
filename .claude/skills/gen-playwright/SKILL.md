@@ -9,7 +9,7 @@ Talk to the human (gate tables, questions, options, reports) in `OUTPUT_LANGUAGE
 
 ## 0. Check inputs
 - `runs/<slug>/03-testcases.md` exists and was accepted at Gate 3 of `/gen-testcases`
-  (`python scripts/validate_testcases.py ...` PASS). If not, stop and say so.
+  (`npx tsx scripts/validate_testcases.ts ...` PASS). If not, stop and say so.
 - The Playwright project path exists and has `playwright.config.ts` (or `.js`). Else ask for the right path.
 - Show one table: Auto UI / Auto API / Later (→ fixme) / Manual + Unit (skipped) counts. Ask: Go / Change scope.
 
@@ -20,7 +20,7 @@ Large sets (> ~40 Auto TCs): one writer per REQ group IN PARALLEL, each with its
 by the first writer only, the others import it.
 
 ## 2. Verify (do it yourself; never trust the reply alone)
-- `python scripts/check_playwright_trace.py --tc runs/<slug>/03-testcases.md --specs <out>` → must be PASS.
+- `npx tsx scripts/check_playwright_trace.ts --tc runs/<slug>/03-testcases.md --specs <out>` → must be PASS.
 - In the Playwright project: `npx tsc --noEmit` (if tsconfig exists) and `npx playwright test <out> --list`.
 - With `--run`, or if the human confirms the app is running: `npx playwright test <out> --reporter=list`.
   A failing test is reported as a finding (app bug, wrong locator, or missing TODO helper) - never weakened to pass.

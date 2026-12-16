@@ -15,11 +15,11 @@ Claude được yêu cầu "viết test case" ngay từ spec → nó viết th�
 | 5 | (orchestrator) | Xuất `testcases.csv` | ✅ Gate 3: chốt cuối |
 | 6 | `playwright-writer` (`/gen-playwright`, tuỳ chọn) | Sinh Playwright TypeScript cho TC `Auto` + kiểm tra truy vết | |
 
-Kiểm chứng 2 lớp: **script** `scripts/validate_testcases.py` (đủ trường, trace REQ→COND→TC, trùng lặp, expected mơ hồ, coverage) + **reviewer agent** (ngữ nghĩa).
+Kiểm chứng 2 lớp: **script** `scripts/validate_testcases.ts` (đủ trường, trace REQ→COND→TC, trùng lặp, expected mơ hồ, coverage) + **reviewer agent** (ngữ nghĩa).
 
 ## Cài đặt / Setup
-1. Cài [Claude Code](https://docs.claude.com/en/docs/claude-code), cần Python 3 (không cần thư viện).
-2. Copy cả thư mục này (hoặc chỉ `.claude/`, `templates/`, `scripts/`, `CLAUDE.md`) vào repo của bạn, rồi `cd` vào đó và chạy `claude`.
+1. Cài [Claude Code](https://docs.claude.com/en/docs/claude-code), cần Node.js 20+; chạy `npm install` một lần ở thư mục gốc (cài `tsx`, `typescript` để chạy script TypeScript).
+2. Copy cả thư mục này (hoặc chỉ `.claude/`, `templates/`, `scripts/`, `CLAUDE.md`, `package.json`, `tsconfig.json`) vào repo của bạn, rồi `cd` vào đó và chạy `claude`.
 
 ## Dùng / Usage
 ```
@@ -33,21 +33,21 @@ Bạn có thể **tự sửa file** `01`/`02` giữa các gate rồi bảo "ti�
 
 ## Mẹo để kết quả tốt / Tips
 - Đưa spec càng cụ thể càng tốt (message lỗi, giới hạn, role). Cái gì thiếu, agent sẽ hỏi — hãy trả lời thay vì để nó đoán.
-- Muốn đổi cột/format: sửa `templates/testcase-format.md` **và** `scripts/validate_testcases.py` (hai nơi phải khớp).
+- Muốn đổi cột/format: sửa `templates/testcase-format.md` **và** `scripts/validate_testcases.ts` (hai nơi phải khớp).
 - Muốn ít/nhiều TC hơn: nói ở Gate 2 ("giảm còn ~20 TC", "thêm negative cho thanh toán").
 - Ngôn ngữ đầu ra: dòng `OUTPUT_LANGUAGE` trong `CLAUDE.md` (mặc định Vietnamese). Tên trường, mã ID, giá trị enum giữ tiếng Anh; câu trích spec và text giao diện trong "ngoặc kép" giữ nguyên văn.
 
 ## Thử nhanh validator
 ```
 cd examples/sample-run
-python ../../scripts/validate_testcases.py --input 00-input.md --reqs 01-requirements.md --design 02-test-design.md --tc 03-testcases.md
+npx tsx ../../scripts/validate_testcases.ts --input 00-input.md --reqs 01-requirements.md --design 02-test-design.md --tc 03-testcases.md
 ```
 
 Ví dụ mẫu còn câu hỏi mở (`[TBD]`) nên có warning: đó là chủ ý.
 
 ## Chạy test cho validator
 ```
-python -m unittest discover -s tests
+npm test
 ```
 
 ## Đọc thiết kế Figma
@@ -86,7 +86,7 @@ Những gì spec không có (endpoint, cách seed user, test clock, selector ch�
 dưới dạng hàm `throw new Error('TODO: ...')`: test **fail rõ ràng** cho tới khi bạn cài đặt, không bao giờ pass giả.
 Kiểm tra truy vết TC ↔ test (thiếu, thừa, trùng, `test.only`, `waitForTimeout`, `expect(true)`):
 ```
-python scripts/check_playwright_trace.py --tc runs/<slug>/03-testcases.md --specs <thư mục spec>
+npx tsx scripts/check_playwright_trace.ts --tc runs/<slug>/03-testcases.md --specs <thư mục spec>
 ```
 Ví dụ đầy đủ: `examples/sample-run/playwright/`.
 
