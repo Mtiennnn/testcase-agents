@@ -30,6 +30,9 @@ export const RISKS = new Set(["High", "Medium", "Low"]);
 export const SUITES = new Set(["Smoke", "Functional", "Regression"]);
 export const AUTOMATION = new Set(["Auto", "Manual", "Later"]);
 export const LEVELS = new Set(["Unit", "API", "UI"]);
+/** TC fields that only accept a fixed set of values, in the order they are reported. */
+const ENUM_FIELDS = [["Type", TYPES], ["Priority", PRIORITIES], ["Technique", TECHNIQUES], ["Suite", SUITES],
+  ["Automation", AUTOMATION], ["Level", LEVELS]] as const;
 export const FIELDS = ["REQ", "Cond", "Type", "Priority", "Technique", "Suite",
   "Automation", "Level", "Automation note", "Preconditions", "Test data", "Steps", "Expected"] as const;
 const VAGUE = [
@@ -47,6 +50,9 @@ export type TestCase = { id: string; title: string; f: Record<string, string> };
 type Report = (msg: string) => void;
 
 const quoted = (s: string): string[] => [...s.matchAll(/["“]([^"”\n]+)["”]/g)].map((m) => m[1]);
+
+/** "REQ-001, REQ-002" -> ["REQ-001", "REQ-002"] (empty parts dropped). */
+const splitIds = (s: string): string[] => s.split(",").map((x) => x.trim()).filter(Boolean);
 
 const flat = (s: string): string => s.toLowerCase().split(/\s+/).filter(Boolean).join(" ");
 
@@ -92,15 +98,18 @@ function checkSource(spec: string, reqs: Record<string, Req>, E: Report, W: Repo
   }
 }
 
+/** Text up to the next level-2 heading, so trailing sections don't leak in. */
+function untilH2(s: string): string {
+  const cut = s.search(/^## /m);
+  return cut >= 0 ? s.slice(0, cut) : s;
+}
+
 /** Split text into [match, body] for each '### ' header matching headerRe (needs flags gm). */
 function blocks(text: string, headerRe: RegExp): [RegExpExecArray, string][] {
   const ms = [...text.matchAll(headerRe)] as RegExpExecArray[];
   return ms.map((m, i) => {
     const end = i + 1 < ms.length ? ms[i + 1].index : text.length;
-    const body = text.slice(m.index + m[0].length, end);
-    // stop at next level-2 heading so trailing sections don't leak in
-    const cut = body.search(/^## /m);
-    return [m, cut >= 0 ? body.slice(0, cut) : body];
+    return [m, untilH2(text.slice(m.index + m[0].length, end))];
   });
 }
 
@@ -124,17 +133,14 @@ export function parseReqs(text: string): Record<string, Req> {
 
 function notTested(text: string): string {
   const m = /^##\s+Not Tested\s*$/m.exec(text);
-  if (!m) return "";
-  const rest = text.slice(m.index + m[0].length);
-  const cut = rest.search(/^## /m);
-  return cut >= 0 ? rest.slice(0, cut) : rest;
+  return m ? untilH2(text.slice(m.index + m[0].length)) : "";
 }
 
 export function parseDesign(text: string): Record<string, Cond> {
   const conds: Record<string, Cond> = {};
   for (const [m] of blocks(text, /^###\s+(COND-\d+)\s*\|\s*([^|]+)\|\s*([^|]+)\|\s*(.*)$/gm)) {
     conds[m[1]] = {
-      reqs: m[2].split(",").map((r) => r.trim()).filter(Boolean),
+      reqs: splitIds(m[2]),
       technique: m[3].trim(),
       title: m[4].trim(),
     };
@@ -183,7 +189,6 @@ function numbered(s: string): Map<number, string> {
 }
 
 const norm = (s: string): string => s.toLowerCase().replace(new RegExp(`${NOT_WORD}+`, "gu"), " ").trim();
-const splitIds = (s: string): string[] => s.split(",").map((x) => x.trim());
 
 const USAGE = "validate_testcases.ts [-h] --reqs REQS --design DESIGN --tc TC [--strict] [--export EXPORT] " +
   "[--rtm RTM] [--input INPUT] [--conds CONDS]";
@@ -272,7 +277,7 @@ export function main(argv: string[] = process.argv.slice(2)): number {
     if (data && data.toUpperCase() !== "N/A" && !data.includes("=")) {
       W(`${t}: Test data should be 'key=value; ...' (or N/A) for automation`);
     }
-    const trs = get("REQ").split(",").map((x) => x.trim()).filter(Boolean);
+    const trs = splitIds(get("REQ"));
     for (const r of trs) if (!Object.hasOwn(reqs, r)) E(`${t}: unknown requirement ${r}`);
     const cond = get("Cond").trim();
     if (cond && !Object.hasOwn(conds, cond)) E(`${t}: unknown condition ${cond}`);
@@ -282,11 +287,7 @@ export function main(argv: string[] = process.argv.slice(2)): number {
         E(`${t}: REQ ${listStr(trs)} not linked to ${cond} (design says ${listStr(conds[cond].reqs)})`);
       }
     }
-    if (f.Type && !TYPES.has(f.Type)) E(`${t}: Type '${f.Type}' invalid`);
-    if (f.Priority && !PRIORITIES.has(f.Priority)) E(`${t}: Priority '${f.Priority}' invalid`);
-    if (f.Technique && !TECHNIQUES.has(f.Technique)) E(`${t}: Technique '${f.Technique}' invalid`);
-
-    for (const [key, allowed] of [["Suite", SUITES], ["Automation", AUTOMATION], ["Level", LEVELS]] as const) {
+    for (const [key, allowed] of ENUM_FIELDS) {
       if (f[key] && !allowed.has(f[key])) E(`${t}: ${key} '${f[key]}' invalid`);
     }
     const everything = Object.values(f).join(" ");
