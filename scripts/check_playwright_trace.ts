@@ -11,10 +11,9 @@
  * - Later TCs may only appear as test.fixme; Manual / Unit TCs must not be automated
  * - no unknown or duplicated TC ids; no test.only, waitForTimeout or expect(true)
  */
-import { readdirSync, statSync } from "node:fs";
-import { basename, join, relative, sep } from "node:path";
-import { parseArgs } from "node:util";
-import { B_AFTER, B_BEFORE, isMain, readText, listStr, sortCodePoints, splitLines, usageError } from "./lib/text.ts";
+import { readdirSync } from "node:fs";
+import { basename, join, sep } from "node:path";
+import { B_AFTER, B_BEFORE, isMain, readText, listStr, parseCli, sortCodePoints, splitLines } from "./lib/text.ts";
 import { parseTcs } from "./validate_testcases.ts"; // same parser as the validator
 
 const TEST_RE = new RegExp(String.raw`${B_BEFORE}test(?:\.(fixme|skip|only))?\(\s*['"\x60](TC-\d+)${B_AFTER}`, "gu");
@@ -29,54 +28,21 @@ const FORBIDDEN: [RegExp, string][] = [
 
 const USAGE = "check_playwright_trace.ts [-h] --tc TC --specs SPECS";
 
-/** All *.spec.ts under dir (recursive), sorted by path segments; paths relative to dir with "/" separators. */
+/** All *.spec.ts under dir (recursive), sorted; paths relative to dir with "/" separators. Missing dir -> []. */
 function findSpecs(dir: string): string[] {
-  let isDir = false;
   try {
-    isDir = statSync(dir).isDirectory();
+    return readdirSync(dir, { recursive: true, encoding: "utf8" })
+      .filter((p) => p.endsWith(".spec.ts"))
+      .map((p) => p.split(sep).join("/"))
+      .sort();
   } catch {
     return [];
   }
-  if (!isDir) return [];
-  const out: string[] = [];
-  const walk = (d: string) => {
-    for (const e of readdirSync(d, { withFileTypes: true })) {
-      const p = join(d, e.name);
-      if (e.isDirectory()) walk(p);
-      else if (e.name.endsWith(".spec.ts")) out.push(relative(dir, p).split(sep).join("/"));
-    }
-  };
-  walk(dir);
-  const cmp = (a: string, b: string) => {
-    const pa = a.split("/"), pb = b.split("/");
-    for (let i = 0; i < Math.min(pa.length, pb.length); i++) {
-      if (pa[i] !== pb[i]) return pa[i] < pb[i] ? -1 : 1;
-    }
-    return pa.length - pb.length;
-  };
-  return out.sort(cmp);
 }
 
 export function main(argv: string[] = process.argv.slice(2)): number {
-  let a;
-  try {
-    ({ values: a } = parseArgs({
-      args: argv,
-      options: { tc: { type: "string" }, specs: { type: "string" }, help: { type: "boolean", short: "h" } },
-    }));
-  } catch (e) {
-    usageError("check_playwright_trace.ts", USAGE, (e as Error).message);
-  }
-  if (a.help) {
-    console.log(`usage: ${USAGE}`);
-    return 0;
-  }
-  const missing = (["tc", "specs"] as const).filter((k) => a[k] === undefined);
-  if (missing.length) {
-    usageError("check_playwright_trace.ts", USAGE,
-      `the following arguments are required: ${missing.map((k) => "--" + k).join(", ")}`);
-  }
-  const tcPath = a.tc!, specDir = a.specs!;
+  const { tc: tcPath, specs: specDir } = parseCli<{ tc: string; specs: string }>("check_playwright_trace.ts", USAGE,
+    argv, { tc: { type: "string" }, specs: { type: "string" } }, ["tc", "specs"]);
 
   let tcs: Record<string, Record<string, string>>;
   try {

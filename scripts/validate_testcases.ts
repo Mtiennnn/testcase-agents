@@ -11,10 +11,9 @@
  */
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs } from "node:util";
 import {
-  B_AFTER, B_BEFORE, NOT_WORD, WORD, isMain, percentRounded, charCount, readText, listStr, sequenceRatio, sortCodePoints,
-  splitLines, usageError, writeCsvFile,
+  B_AFTER, B_BEFORE, NOT_WORD, WORD, isMain, charCount, readText, listStr, similarity, sortCodePoints,
+  splitLines, parseCli, writeCsvFile,
 } from "./lib/text.ts";
 
 export const TYPES = new Set(["Positive", "Negative", "Boundary", "UI", "Usability", "Security", "Network", "Perf"]);
@@ -49,7 +48,7 @@ type Report = (msg: string) => void;
 
 const quoted = (s: string): string[] => [...s.matchAll(/["“]([^"”\n]+)["”]/g)].map((m) => m[1]);
 
-const flat = (s: string): string => s.toLowerCase().split(/[\s\x1c-\x1f\x85]+/).filter(Boolean).join(" ");
+const flat = (s: string): string => s.toLowerCase().split(/\s+/).filter(Boolean).join(" ");
 
 /** Stop spreadsheet apps from running test data such as =HYPERLINK(...) as a formula. */
 const safeCell = (v: string): string => (/^[=+\-@]/.test(v) ? "'" + v : v);
@@ -189,34 +188,15 @@ const splitIds = (s: string): string[] => s.split(",").map((x) => x.trim());
 const USAGE = "validate_testcases.ts [-h] --reqs REQS --design DESIGN --tc TC [--strict] [--export EXPORT] " +
   "[--rtm RTM] [--input INPUT] [--conds CONDS]";
 
-function parseCli(argv: string[]) {
-  let values;
-  try {
-    ({ values } = parseArgs({
-      args: argv,
-      options: {
-        reqs: { type: "string" }, design: { type: "string" }, tc: { type: "string" },
-        strict: { type: "boolean" }, export: { type: "string" }, rtm: { type: "string" },
-        input: { type: "string" }, conds: { type: "string" }, help: { type: "boolean", short: "h" },
-      },
-    }));
-  } catch (e) {
-    usageError("validate_testcases.ts", USAGE, (e as Error).message);
-  }
-  if (values.help) {
-    console.log(`usage: ${USAGE}\n\n--conds  check only this slice (parallel writers)`);
-    process.exit(0);
-  }
-  const missing = (["reqs", "design", "tc"] as const).filter((k) => values[k] === undefined);
-  if (missing.length) {
-    usageError("validate_testcases.ts", USAGE,
-      `the following arguments are required: ${missing.map((k) => "--" + k).join(", ")}`);
-  }
-  return values as typeof values & { reqs: string; design: string; tc: string };
-}
+type Args = { reqs: string; design: string; tc: string; strict?: boolean; export?: string; rtm?: string;
+  input?: string; conds?: string };
 
 export function main(argv: string[] = process.argv.slice(2)): number {
-  const a = parseCli(argv);
+  const a = parseCli<Args>("validate_testcases.ts", USAGE, argv, {
+    reqs: { type: "string" }, design: { type: "string" }, tc: { type: "string" },
+    strict: { type: "boolean" }, export: { type: "string" }, rtm: { type: "string" },
+    input: { type: "string" }, conds: { type: "string" },
+  }, ["reqs", "design", "tc"], "\n\n--conds  check only this slice (parallel writers)");
 
   let reqText: string, reqs: Record<string, Req>, spec: string | null, designText: string,
     conds: Record<string, Cond>, tcs: TestCase[];
@@ -351,8 +331,8 @@ export function main(argv: string[] = process.argv.slice(2)): number {
   // near-duplicate titles
   for (let i = 0; i < tcs.length; i++) {
     for (let j = i + 1; j < tcs.length; j++) {
-      const ratio = sequenceRatio(norm(tcs[i].title), norm(tcs[j].title));
-      if (ratio >= 0.9) W(`${tcs[i].id} ~ ${tcs[j].id}: near-identical titles (${percentRounded(ratio)})`);
+      const ratio = similarity(norm(tcs[i].title), norm(tcs[j].title));
+      if (ratio >= 0.9) W(`${tcs[i].id} ~ ${tcs[j].id}: near-identical titles (${Math.round(ratio * 100)}%)`);
     }
   }
 

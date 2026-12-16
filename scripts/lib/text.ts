@@ -1,7 +1,8 @@
-/** Text helpers shared by the verifiers: Unicode-aware matching, line splitting, report formatting, CSV. */
+/** Text helpers shared by the verifiers: Unicode-aware matching, line splitting, report formatting, CSV, CLI. */
 import { readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
+import { parseArgs, type ParseArgsConfig } from "node:util";
 
 /** Unicode word chars (letters, digits, underscore) and word boundaries, so Vietnamese text counts as words. */
 export const WORD = String.raw`[\p{L}\p{N}_]`;
@@ -17,101 +18,36 @@ export function readText(file: string): string {
   return readFileSync(file, "utf8").replace(/^﻿/, "").replace(/\r\n?/g, "\n");
 }
 
-/** Split on any line break; a trailing line break adds no empty line. */
+/** Split into lines; a trailing line break adds no empty line. Input comes from readText, so only \n is left. */
 export function splitLines(s: string): string[] {
-  const lines = s.split(/\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029]/);
-  if (lines.length && lines[lines.length - 1] === "") lines.pop();
+  const lines = s.split("\n");
+  if (lines[lines.length - 1] === "") lines.pop();
   return lines;
 }
 
 /** Length in characters (code points), not UTF-16 units. */
 export const charCount = (s: string): number => Array.from(s).length;
 
-/** A string in single quotes (double quotes if it contains a single quote), escapes shown. */
-export function quoteStr(s: string): string {
-  const q = s.includes("'") && !s.includes('"') ? '"' : "'";
-  let out = "";
-  for (const ch of s) {
-    if (ch === "\\") out += "\\\\";
-    else if (ch === q) out += "\\" + q;
-    else if (ch === "\n") out += "\\n";
-    else if (ch === "\r") out += "\\r";
-    else if (ch === "\t") out += "\\t";
-    else out += ch;
-  }
-  return q + out + q;
-}
-
-/** A list as ['a', 'b'] / [1, 2] for report lines. */
-export function listStr(items: readonly (string | number)[]): string {
-  return "[" + items.map((x) => (typeof x === "number" ? String(x) : quoteStr(x))).join(", ") + "]";
-}
+/** A list as [a, b] for report lines. */
+export const listStr = (items: readonly (string | number)[]): string => "[" + items.join(", ") + "]";
 
 /** Sort strings by code point (locale-independent, same on every machine). */
 export const sortCodePoints = (xs: Iterable<string>): string[] =>
   [...xs].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0));
 
-/** 0.925 -> "92%": whole percent, ties rounded to even. */
-export function percentRounded(x: number): string {
-  const v = x * 100;
-  const fl = Math.floor(v);
-  const diff = v - fl;
-  const r = diff > 0.5 ? fl + 1 : diff < 0.5 ? fl : fl % 2 === 0 ? fl : fl + 1;
-  return `${r}%`;
-}
-
-/**
- * Similarity of two strings in [0, 1] (Ratcliff/Obershelp): 2 * matching chars / total chars.
- * For strings of 200+ chars, chars occurring in more than 1% + 1 of b are not used as match seeds.
- */
-export function sequenceRatio(aStr: string, bStr: string): number {
-  const a = Array.from(aStr);
-  const b = Array.from(bStr);
-  const b2j = new Map<string, number[]>();
-  b.forEach((elt, i) => {
-    const list = b2j.get(elt);
-    if (list) list.push(i);
-    else b2j.set(elt, [i]);
-  });
-  if (b.length >= 200) {
-    const ntest = Math.floor(b.length / 100) + 1;
-    for (const [elt, idxs] of [...b2j]) if (idxs.length > ntest) b2j.delete(elt);
+/** Similarity of two strings in [0, 1]: 1 - edit distance / longer length (Levenshtein). */
+export function similarity(aStr: string, bStr: string): number {
+  const a = Array.from(aStr), b = Array.from(bStr);
+  if (!a.length && !b.length) return 1;
+  let prev = Array.from({ length: b.length + 1 }, (_, j) => j);
+  for (let i = 1; i <= a.length; i++) {
+    const cur = [i];
+    for (let j = 1; j <= b.length; j++) {
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1));
+    }
+    prev = cur;
   }
-
-  const longest = (alo: number, ahi: number, blo: number, bhi: number): [number, number, number] => {
-    let besti = alo, bestj = blo, bestsize = 0;
-    let j2len = new Map<number, number>();
-    for (let i = alo; i < ahi; i++) {
-      const next = new Map<number, number>();
-      for (const j of b2j.get(a[i]) ?? []) {
-        if (j < blo) continue;
-        if (j >= bhi) break;
-        const k = (j2len.get(j - 1) ?? 0) + 1;
-        next.set(j, k);
-        if (k > bestsize) [besti, bestj, bestsize] = [i - k + 1, j - k + 1, k];
-      }
-      j2len = next;
-    }
-    while (besti > alo && bestj > blo && a[besti - 1] === b[bestj - 1]) {
-      besti--; bestj--; bestsize++;
-    }
-    while (besti + bestsize < ahi && bestj + bestsize < bhi && a[besti + bestsize] === b[bestj + bestsize]) bestsize++;
-    return [besti, bestj, bestsize];
-  };
-
-  let matches = 0;
-  const queue: [number, number, number, number][] = [[0, a.length, 0, b.length]];
-  while (queue.length) {
-    const [alo, ahi, blo, bhi] = queue.pop()!;
-    const [i, j, k] = longest(alo, ahi, blo, bhi);
-    if (k) {
-      matches += k;
-      if (alo < i && blo < j) queue.push([alo, i, blo, j]);
-      if (i + k < ahi && j + k < bhi) queue.push([i + k, ahi, j + k, bhi]);
-    }
-  }
-  const total = a.length + b.length;
-  return total ? (2 * matches) / total : 1;
+  return 1 - prev[b.length] / Math.max(a.length, b.length);
 }
 
 /** Write CSV (quote only when needed, \r\n rows) as UTF-8 with BOM so Excel opens it correctly. */
@@ -121,10 +57,29 @@ export function writeCsvFile(file: string, rows: string[][]): void {
   writeFileSync(file, "﻿" + rows.map((r) => line(r) + "\r\n").join(""), "utf8");
 }
 
-/** Bad command-line arguments: print usage and exit 2 (same code as unreadable input). */
-export function usageError(prog: string, usage: string, msg: string): never {
-  process.stderr.write(`usage: ${usage}\n${prog}: error: ${msg}\n`);
-  process.exit(2);
+/**
+ * Parse command-line options; -h prints usage and exits 0.
+ * Bad or missing required options print usage and exit 2 (same code as unreadable input).
+ */
+export function parseCli<T>(prog: string, usage: string, argv: string[],
+  options: ParseArgsConfig["options"], required: string[], help = ""): T {
+  const fail = (msg: string): never => {
+    process.stderr.write(`usage: ${usage}\n${prog}: error: ${msg}\n`);
+    process.exit(2);
+  };
+  let values: Record<string, unknown> = {};
+  try {
+    ({ values } = parseArgs({ args: argv, options: { ...options, help: { type: "boolean", short: "h" } } }));
+  } catch (e) {
+    fail((e as Error).message);
+  }
+  if (values.help) {
+    console.log(`usage: ${usage}${help}`);
+    process.exit(0);
+  }
+  const missing = required.filter((k) => values[k] === undefined);
+  if (missing.length) fail(`the following arguments are required: ${missing.map((k) => "--" + k).join(", ")}`);
+  return values as T;
 }
 
 /** True when this module is the script node was started with (not imported by another script). */

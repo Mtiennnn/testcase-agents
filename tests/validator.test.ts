@@ -149,6 +149,13 @@ describe("validate_testcases", () => {
     assert.ok(out.includes("TCs=15"), out);
   });
 
+  test("near-identical titles are reported, different ones are not", () => {
+    assert.ok(!runIt()[1].includes("near-identical"));
+    edit("03-testcases.md", "### TC-002 | Unknown username shows generic error",
+      "### TC-002 | Valid credentials log the users in");
+    assert.ok(runIt()[1].includes("TC-001 ~ TC-002: near-identical titles (97%)"));
+  });
+
   test("translated UI text is reported", () => {
     edit("03-testcases.md", 'Error "Invalid username or password" is shown; user is not signed in',
       'Hiện lỗi "Sai tên đăng nhập hoặc mật khẩu"; người dùng chưa đăng nhập');
