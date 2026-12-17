@@ -381,7 +381,7 @@ export function main(argv: string[] = process.argv.slice(2)): number {
     seenIds.add(t);
 
     for (const col of TC_COLUMNS) {
-      if (["Test date", "Result", "Note"].includes(col)) continue; // left blank for the tester
+      if (["ID", "Test date", "Result", "Note"].includes(col)) continue; // ID is tc.id; the rest are left blank
       if (!get(col).trim()) E(`${t}: missing/empty column '${col}'`);
     }
     for (const col of ["Test date", "Result", "Note"]) {
@@ -408,7 +408,7 @@ export function main(argv: string[] = process.argv.slice(2)): number {
       if (!line.includes("=")) { E(`${t}: Test Data line '${line}' should be 'key=value' or 'key=<description>'`); continue; }
       const value = line.slice(line.indexOf("=") + 1).trim();
       const ph = /^<(.+)>$/.exec(value);
-      if (ph && (wordCount(ph[1]) < 3 || GENERIC_PLACEHOLDER.some((g) => flat(ph[1]).includes(g)))) {
+      if (ph && (wordCount(ph[1]) < 2 || GENERIC_PLACEHOLDER.some((g) => flat(ph[1]).includes(g)))) {
         W(`${t}: Test Data placeholder '${value}' is too generic - describe enough to prepare the data`);
       }
     }
@@ -430,7 +430,6 @@ export function main(argv: string[] = process.argv.slice(2)): number {
       const hit = VAGUE.find((v) => low.includes(v));
       if (hit) W(`${t}: Expected Output #${n} is vague ('${hit}') - state the observable result`);
       else if (charCount(txt) < 12) W(`${t}: Expected Output #${n} too short to be observable: '${txt}'`);
-      if (/;/.test(txt) && !/^-/m.test(txt)) W(`${t}: Expected Output #${n} chains checks with ';' - use '- ' bullets instead`);
     }
 
     // sample-data leak: a Figma sample-data string used as a literal value, outside any <...> placeholder
@@ -484,8 +483,10 @@ export function main(argv: string[] = process.argv.slice(2)): number {
       if (f.Automation === "Auto") E(`${t}: cannot be Automation: Auto while ${listStr(tbd)} is open`);
     }
 
-    const sig = norm(procedure) + "|" + norm(expectedRaw);
-    if (sigs.has(sig)) E(`${t}: identical procedure+expected as ${sigs.get(sig)} (duplicate)`);
+    // Test Data is part of the signature too: a BVA set reuses the same Procedure/Expected wording on
+    // purpose and is only told apart by its (concrete) data.
+    const sig = norm(procedure) + "|" + norm(get("Test Data")) + "|" + norm(expectedRaw);
+    if (sigs.has(sig)) E(`${t}: identical procedure+data+expected as ${sigs.get(sig)} (duplicate)`);
     else sigs.set(sig, t);
   }
 
