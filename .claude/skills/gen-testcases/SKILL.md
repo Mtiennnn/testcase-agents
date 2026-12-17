@@ -1,7 +1,7 @@
 ---
 name: gen-testcases
 description: Generate a reviewed, traceable, low-noise set of test cases from a spec/user stories using a multi-agent loop (analyst -> designer -> writer -> reviewer) with human approval gates. Use when the user asks to generate/write test cases from requirements.
-argument-hint: <path-to-spec-or-pasted-text | figma links> [--ui-only] [--parallel]
+argument-hint: <path-to-spec-or-pasted-text | figma links> [--ui-only]
 ---
 
 You are the ORCHESTRATOR. Subagents cannot spawn subagents, so you drive the loop.
@@ -62,21 +62,34 @@ Run it. Then **HIL GATE 1**:
 ## 2. Test design  (agent: test-designer)
 Run it. **HIL GATE 2** - show a compact table: REQ -> conditions -> technique -> planned TCs, the 6 coverage-group counts (Happy, Negative, Boundary, UI, Security, Network), total count, and `## Not Tested` (the human accepts that risk or asks for coverage). Ask: Approve / Too many / Too few / Edit myself. Re-run with feedback until approved. This gate is where scope and volume are decided - it is cheap to change here, expensive later. Set `Status: APPROVED`.
 
-## 3. Write  (agent: testcase-writer)
-- Small design (<= ~15 conditions): one writer -> `03-testcases.md`.
-- Large design or `--parallel`: split conditions by module/REQ range into slices, launch one writer per slice IN PARALLEL (single message, multiple Agent calls), give each its COND list for `--conds`, each writing `03-testcases-<module>.md`; then concatenate into `03-testcases.md` and renumber nothing (IDs were pre-assigned per slice - tell each writer its TC-ID range, e.g. 001-099, 100-199).
+## 3. Design review  (agent: testcase-reviewer, mode `design`)  - max 2 rounds
+Before any TC exists, catch a missing/duplicate/over-provisioned COND while it is still cheap to fix:
+1. Launch testcase-reviewer in `design` mode -> `04-review-round<N>.md`.
+2. Also run `npx tsx scripts/validate_testcases.ts --mode design --reqs <01> --design <02>` yourself to confirm the verdict.
+3. PASS -> go to 4. FAIL -> launch test-designer with the review file to fix. N += 1.
+4. Still FAIL after round 2 -> STOP, show the remaining findings, ask the human (loop to GATE 2 with their feedback, or accept the risk).
 
-## 4. Verify loop  (agent: testcase-reviewer)  - max 3 rounds
+## 4. Write  (agent: testcase-writer)
+One writer, one `03-testcases.md` (two tables: `## Test Cases` + `## Traceability`) - never run more than
+one writer on the same run, even for a large design.
+
+## 5. Testcase review  (agent: testcase-reviewer, mode `testcase`)  - max 2 rounds
 Repeat:
-1. Launch testcase-reviewer (round N) -> `04-review-round<N>.md`.
-2. Read the verdict yourself; also run the validator once (with `--input`, without `--conds`) to confirm it matches the reviewer's claim.
-3. PASS -> go to 5. FAIL -> launch testcase-writer with the review file to fix (writer changes only what findings require). N += 1.
-4. If still FAIL after round 3, or a finding needs a business decision, STOP and escalate to the human with the remaining findings; do not loop forever or silently ship.
+1. Launch testcase-reviewer in `testcase` mode (round N) -> `04-review-round<N>.md`.
+2. Read the verdict yourself; also run the validator once (with `--input`) to confirm it matches the reviewer's claim.
+3. PASS -> go to 6. FAIL -> the reviewer's "Send back to" line says who: `designer` (over-provisioned COND -
+   loop to step 3) or `writer` (redundant/invented/leaked-sample-data TC - writer fixes or deletes it, never
+   reuses the ID). N += 1.
+4. Still FAIL after round 2, or a finding needs a business decision, STOP and escalate to the human with the
+   remaining findings; do not loop forever or silently ship.
+5. Writer's reply listed open questions (missing info it marked `[TBD-Qnnn]`/`Automation: Later` instead of
+   asking or inventing)? Ask the human with AskUserQuestion now, same as a Gate 1 `[BLOCKING]` question;
+   write the answer into `01-requirements.md` and re-run the writer so it can resolve the `[TBD]`.
 
-## 5. HIL GATE 3 - final sign-off
-Show (tables, no prose): counts by Type group, coverage matrix (validator output), review rounds, remaining `[TBD]` items, Auto/Manual/Later counts, 3 sample TCs (one happy, one negative/boundary, one security/network). Ask: Accept / Request changes (loop to 4 with their notes) . On Accept:
+## 6. HIL GATE 3 - final sign-off
+Show (tables, no prose): counts by Type group, coverage matrix (validator output), review rounds, remaining `[TBD]` items, Auto/Manual/Later counts, 3 sample TCs (one happy, one negative/boundary, one security/network). Ask: Accept / Request changes (loop to 5 with their notes). On Accept:
 `npx tsx scripts/validate_testcases.ts --input ... --reqs ... --design ... --tc ... --strict --export runs/<slug>/testcases.csv --rtm runs/<slug>/rtm.csv`
-(if --strict fails only on warnings, show them and let the human decide). `[TBD]` items are warnings, so `--strict` blocks export until they are answered; export without `--strict` only if the human accepts them. Report the paths of `rtm.csv` and `testcases.csv` (Excel/Jira/TestRail importable).
+(if --strict fails only on warnings, show them and let the human decide). `[TBD]` items are warnings, so `--strict` blocks export until they are answered; export without `--strict` only if the human accepts them. `testcases.csv` is the `## Test Cases` table verbatim (Excel/Sheet-ready); `rtm.csv` is REQ -> COND -> TC from `## Traceability`. Report both paths.
 Then offer automation: `/gen-playwright <slug> <path-to-playwright-project>` (do not start it unasked).
 
 ## Rules
