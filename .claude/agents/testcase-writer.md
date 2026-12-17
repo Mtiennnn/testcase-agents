@@ -26,8 +26,8 @@ inside a cell are `<br>`, never a real newline.
 - **ID**: `TC-001`, `TC-002`... sequential, never reused (even when fixing after a review or after a TC is
   deleted).
 - **Test Case Description**: one sentence, ≤ 25 words: "Xác minh rằng khi <điều kiện> thì <kết quả>".
-- **Test Case Procedure**: a `Precondition:` line, then 3–6 numbered steps, one action per step. Never put a
-  data value here — that goes in Test Data.
+- **Test Case Procedure**: a `Precondition:` line, then as many numbered steps as the flow needs (≤ 6 — split
+  the TC if it needs more), one action per step. Never put a data value here — that goes in Test Data.
 - **Test Data**: one `key=<description>` per line (a placeholder detailed enough to prepare the data, e.g.
   `keyword=<tên một kênh đang tồn tại>` — never the generic `<data hợp lệ>`). Write a concrete value instead
   only when the spec/a human answer pins it (limit, boundary, format), or the value itself is what the TC

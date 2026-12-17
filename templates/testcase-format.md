@@ -80,8 +80,9 @@ written `<br>` (a real newline would break the table). Keys/headings in English;
 Rules
 - `ID`: `TC-001`, `TC-002`... sequential, never reused (even across review rounds or after a deletion).
 - `Test Case Description`: one sentence, ≤ 25 words, "Xác minh rằng khi <điều kiện> thì <kết quả>".
-- `Test Case Procedure`: a `Precondition:` line, then 3–6 numbered steps (`<br>` between them), one action
-  per step. No data values here — those go in `Test Data`.
+- `Test Case Procedure`: a `Precondition:` line, then as many numbered steps as the flow needs (`<br>`
+  between them; ≤ 6 — split the TC if it needs more), one action per step. No data values here — those go
+  in `Test Data`.
 - `Test Data`: one `key=value` per line (`<br>`-separated). Write a **placeholder**
   `key=<description detailed enough to prepare the data>` (e.g. `keyword=<tên một kênh đang tồn tại>`,
   never the generic `<data hợp lệ>`) unless the value is pinned by the spec/a human answer (a stated limit,
