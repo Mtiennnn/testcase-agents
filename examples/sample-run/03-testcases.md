@@ -1,272 +1,41 @@
 # Test cases
 
-### TC-001 | Valid credentials log the user in
-- REQ: REQ-001
-- Cond: COND-001
-- Type: Positive
-- Priority: P1
-- Technique: UseCase
-- Suite: Smoke
-- Automation: Auto
-- Level: UI
-- Preconditions: Active user "alice" with password "Passw0rd!"
-- Test data: username=alice; password=Passw0rd!
-- Steps:
-  1. Open the login page
-  2. Enter the test data and click "Login"
-- Expected:
-  1. Login form is shown with empty username and password fields
-  2. The signed-in home page opens and a session is created
+## Test Cases
 
-### TC-002 | Unknown username shows generic error
-- REQ: REQ-002
-- Cond: COND-002
-- Type: Negative
-- Priority: P1
-- Technique: EP
-- Suite: Regression
-- Automation: Auto
-- Level: API
-- Automation note: stable rule
-- Preconditions: No user "ghost" exists
-- Test data: username=ghost; password=Passw0rd!
-- Steps:
-  1. Open the login page
-  2. Enter the test data and click "Login"
-- Expected:
-  1. Login form is shown with empty fields
-  2. Error "Invalid username or password" is shown; user is not signed in
+| ID | Test Case Description | Test Case Procedure | Test Data | Expected Output | Test date | Result | Note |
+|---|---|---|---|---|---|---|---|
+| TC-001 | Verify that logging in with a valid username and its real password signs the user in. | Precondition: An active user with a known password exists.<br>1. Open the login page<br>2. Enter the test data and click "Login" | username=<username of the active user above><br>password=<that user's real password> | 1. Login form is shown with empty username and password fields<br>2. The signed-in home page opens and a session is created | | | |
+| TC-002 | Verify that logging in with a username that does not exist shows the generic error. | Precondition: No user with the test username exists.<br>1. Open the login page<br>2. Enter the test data and click "Login" | username=<a username that does not exist><br>password=<any password> | 1. Login form is shown with empty fields<br>2. Error "Invalid username or password" is shown; user is not signed in | | | |
+| TC-003 | Verify that a wrong password shows the exact same generic error as an unknown username. | Precondition: An active user with a known password exists.<br>1. Open the login page<br>2. Enter the test data and click "Login" | username=<username of the active user above><br>password=<a wrong password, different from the real one> | 1. Login form is shown with empty fields<br>2. Error text is exactly "Invalid username or password" (same text as for an unknown username); user is not signed in | | | |
+| TC-004 | Verify that a 4th consecutive wrong-password attempt does not lock the account yet. | Precondition: An active user exists with 0 failed attempts.<br>1. Submit the test data 4 times<br>2. Submit the username with the user's real password once | username=<username of the active user above><br>password=<a wrong password for that user> | 1. Each attempt shows "Invalid username or password"<br>2. Login succeeds and the signed-in home page opens | | | |
+| TC-005 | Verify that a 5th consecutive failure locks the account for the stated 15-minute period. | Precondition: An active user exists with 0 failed attempts.<br>1. Submit the test data 5 times<br>2. Submit the username with the user's real password | username=<username of the active user above><br>password=<a wrong password for that user> | 1. The 5th attempt shows the account-locked message [TBD-Q002]<br>2. Login is rejected with [TBD-Q002]; no session is created | | | |
+| TC-006 | Verify that a locked account can log in again once the 15-minute lock period has passed. | Precondition: The user was locked by 5 failed attempts.<br>1. Move the test clock 15 minutes past the lock time<br>2. Submit the test data | username=<username of the locked user above><br>password=<that user's real password> | 1. The clock shows lock time + 15 minutes<br>2. Login succeeds and a session is created | | | |
+| TC-007 | Verify that a 7-character password, one under the stated minimum, is rejected at sign-up. | Precondition: No user with the test username exists.<br>1. Send the sign-up request with the test data | username=<a username that does not exist><br>password=Aa1!Aa1 | 1. The request is rejected and no account is created | | | |
+| TC-008 | Verify that sign-up succeeds when the password is exactly the stated minimum length. | Precondition: No user with the test username exists.<br>1. Send the sign-up request with the test data | username=<a username that does not exist><br>password=Aa1!Aa1! | 1. The account is created | | | |
+| TC-009 | Verify that sign-up still succeeds at the longest password length the spec allows. | Precondition: No user with the test username exists.<br>1. Send the sign-up request with the test data | username=<a username that does not exist><br>password=Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1! | 1. The account is created | | | |
+| TC-010 | Verify that a 65-character password, one over the stated maximum, is refused at sign-up. | Precondition: No user with the test username exists.<br>1. Send the sign-up request with the test data | username=<a username that does not exist><br>password=Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!A | 1. The request is rejected and no account is created | | | |
+| TC-011 | Verify that a SQL-injection payload in the username field does not bypass login. | Precondition: An active user with a known password exists.<br>1. Send the login request with the test data | username=' OR '1'='1' --<br>password=anything | 1. Login is rejected with "Invalid username or password"; no session is created; response has no SQL error or stack trace | | | |
+| TC-012 | Verify that a SQL-injection payload in the password field does not bypass login. | Precondition: An active user with a known password exists.<br>1. Send the login request with the test data | username=<username of the active user above><br>password=' OR '1'='1 | 1. Login is rejected with "Invalid username or password"; no session cookie is set; response has no SQL error or stack trace | | | |
+| TC-013 | Verify that double-clicking Login with a wrong password counts as only one failed attempt. | Precondition: An active user exists with 0 failed attempts.<br>1. Enter the test data and double-click "Login"<br>2. Submit the test data 3 more times (single click)<br>3. Submit the username with the user's real password | username=<username of the active user above><br>password=<a wrong password for that user> | 1. Exactly one login request is sent; "Invalid username or password" is shown once<br>3. Login succeeds (4 failures recorded, below the lock threshold of 5) | | | |
+| TC-014 | Verify that losing the connection on submit shows an error and keeps the typed username. | Precondition: An active user exists; the login page is open.<br>1. Enter the test data<br>2. Switch the browser to offline mode and click "Login" | username=<username of the active user above><br>password=<that user's real password> | 2. Error [TBD-Q005] is shown; the username field still contains the typed value; no session is created | | | |
+| TC-015 | Verify that the password field is masked while typing and cleared after a failed login. | Precondition: An active user exists; the login page is open.<br>1. Type the test password into the password field<br>2. Click "Login" | username=<username of the active user above><br>password=<a wrong password for that user> | 1. The field shows mask characters only and has type=password<br>2. Login fails and the form is reset safely:<br>- "Invalid username or password" is shown<br>- The password field is empty<br>- The username field still contains the typed value | | | |
 
-### TC-003 | Wrong password shows the same generic error
-- REQ: REQ-002, REQ-001
-- Cond: COND-002
-- Type: Negative
-- Priority: P1
-- Technique: EP
-- Suite: Regression
-- Automation: Auto
-- Level: API
-- Automation note: stable rule
-- Preconditions: Active user "alice3" with password "Passw0rd!"
-- Test data: username=alice3; password=Wrong123!
-- Steps:
-  1. Open the login page
-  2. Enter the test data and click "Login"
-- Expected:
-  1. Login form is shown with empty fields
-  2. Error text is exactly "Invalid username or password" (same text as for an unknown username); user is not signed in
+## Traceability
 
-### TC-004 | 4th consecutive failure does not lock the account
-- REQ: REQ-003
-- Cond: COND-003
-- Type: Boundary
-- Priority: P2
-- Technique: BVA
-- Suite: Functional
-- Automation: Auto
-- Level: API
-- Automation note: counter boundary, resettable data
-- Preconditions: Active user "bob", 0 failed attempts
-- Test data: username=bob; password=Wrong123!
-- Steps:
-  1. Submit the test data 4 times
-  2. Submit username=bob; password=Passw0rd! once
-- Expected:
-  1. Each attempt shows "Invalid username or password"
-  2. Login succeeds and the signed-in home page opens
-
-### TC-005 | 5th consecutive failure locks the account for 15 minutes
-- REQ: REQ-003
-- Cond: COND-003
-- Type: Boundary
-- Priority: P1
-- Technique: BVA
-- Suite: Regression
-- Automation: Later
-- Level: API
-- Automation note: locked message still unknown (Q-002)
-- Preconditions: Active user "carol", 0 failed attempts
-- Test data: username=carol; password=Wrong123!
-- Steps:
-  1. Submit the test data 5 times
-  2. Submit username=carol; password=Passw0rd!
-- Expected:
-  1. The 5th attempt shows the account-locked message [TBD-Q002]
-  2. Login is rejected with [TBD-Q002]; no session is created
-
-### TC-006 | Locked account can log in after the lock period
-- REQ: REQ-003
-- Cond: COND-004
-- Type: Positive
-- Priority: P1
-- Technique: StateTransition
-- Suite: Regression
-- Automation: Auto
-- Level: API
-- Automation note: needs a controllable clock in the test environment
-- Preconditions: User "dave" was locked by 5 failed attempts
-- Test data: username=dave; password=Passw0rd!; clock moved +15 min
-- Steps:
-  1. Move the test clock 15 minutes past the lock time
-  2. Submit the test data
-- Expected:
-  1. The clock shows lock time + 15 minutes
-  2. Login succeeds and a session is created
-
-### TC-007 | Too short: 7-character password rejected
-- REQ: REQ-004
-- Cond: COND-005
-- Type: Boundary
-- Priority: P2
-- Technique: BVA
-- Suite: Functional
-- Automation: Auto
-- Level: API
-- Automation note: data-driven length check
-- Preconditions: No user "len7" exists
-- Test data: username=len7; password=Aa1!Aa1
-- Steps:
-  1. Send the sign-up request with the test data
-- Expected:
-  1. The request is rejected and no account len7 exists
-
-### TC-008 | Minimum length 8 is allowed at sign-up
-- REQ: REQ-004
-- Cond: COND-005
-- Type: Boundary
-- Priority: P2
-- Technique: BVA
-- Suite: Functional
-- Automation: Auto
-- Level: API
-- Automation note: data-driven length check
-- Preconditions: No user "len8" exists
-- Test data: username=len8; password=Aa1!Aa1!
-- Steps:
-  1. Send the sign-up request with the test data
-- Expected:
-  1. The account len8 is created
-
-### TC-009 | Longest valid password (64) creates the account
-- REQ: REQ-004
-- Cond: COND-005
-- Type: Boundary
-- Priority: P2
-- Technique: BVA
-- Suite: Functional
-- Automation: Auto
-- Level: API
-- Automation note: data-driven length check
-- Preconditions: No user "len64" exists
-- Test data: username=len64; password=Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!
-- Steps:
-  1. Send the sign-up request with the test data
-- Expected:
-  1. The account len64 is created
-
-### TC-010 | Over the limit by one: 65 is refused
-- REQ: REQ-004
-- Cond: COND-005
-- Type: Boundary
-- Priority: P2
-- Technique: BVA
-- Suite: Functional
-- Automation: Auto
-- Level: API
-- Automation note: data-driven length check
-- Preconditions: No user "len65" exists
-- Test data: username=len65; password=Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!Aa1!A
-- Steps:
-  1. Send the sign-up request with the test data
-- Expected:
-  1. The request is rejected and no account len65 exists
-
-### TC-011 | SQL injection in username does not log in
-- REQ: REQ-005
-- Cond: COND-006
-- Type: Security
-- Priority: P1
-- Technique: Security
-- Suite: Regression
-- Automation: Auto
-- Level: API
-- Preconditions: Active user "erin" with password "Passw0rd!"
-- Test data: username=' OR '1'='1' --; password=anything
-- Steps:
-  1. Send the login request with the test data
-- Expected:
-  1. Login is rejected with "Invalid username or password"; no session is created; response has no SQL error or stack trace
-
-### TC-012 | SQL injection in password does not log in
-- REQ: REQ-005
-- Cond: COND-006
-- Type: Security
-- Priority: P1
-- Technique: Security
-- Suite: Regression
-- Automation: Auto
-- Level: API
-- Preconditions: Active user "frank" with password "Passw0rd!"
-- Test data: username=frank; password=' OR '1'='1
-- Steps:
-  1. Send the login request with the test data
-- Expected:
-  1. frank is not signed in: "Invalid username or password" is shown, no session cookie is set, response has no SQL error or stack trace
-
-### TC-013 | Double-clicked wrong password counts as one failure
-- REQ: REQ-006
-- Cond: COND-007
-- Type: Network
-- Priority: P1
-- Technique: ErrorGuessing
-- Suite: Regression
-- Automation: Auto
-- Level: UI
-- Preconditions: Active user "gina", 0 failed attempts
-- Test data: username=gina; password=Wrong123!
-- Steps:
-  1. Enter the test data and double-click "Login"
-  2. Submit the test data 3 more times (single click)
-  3. Submit username=gina; password=Passw0rd!
-- Expected:
-  1. Exactly one login request is sent; "Invalid username or password" is shown once
-  3. Login succeeds (4 failures recorded, below the lock threshold of 5)
-
-### TC-014 | Connection lost on submit keeps the username
-- REQ: REQ-007
-- Cond: COND-008
-- Type: Network
-- Priority: P2
-- Technique: ErrorGuessing
-- Suite: Functional
-- Automation: Later
-- Level: UI
-- Automation note: offline message unknown (Q-005); then automate with browser offline mode
-- Preconditions: Active user "hana"; login page open
-- Test data: username=hana; password=Passw0rd!
-- Steps:
-  1. Enter the test data
-  2. Switch the browser to offline mode and click "Login"
-- Expected:
-  2. Error [TBD-Q005] is shown; username field still contains hana; no session is created
-
-### TC-015 | Password is masked and cleared after a failed login
-- REQ: REQ-008
-- Cond: COND-009
-- Type: UI
-- Priority: P2
-- Technique: Usability
-- Suite: Functional
-- Automation: Auto
-- Level: UI
-- Preconditions: Active user "ivan"; login page open
-- Test data: username=ivan; password=Wrong123!
-- Steps:
-  1. Type the test password into the password field
-  2. Click "Login"
-- Expected:
-  1. The field shows mask characters only and has type=password
-  2. Login fails and the form is reset safely:
-  - "Invalid username or password" is shown
-  - The password field is empty
-  - The username field still contains ivan
+| ID | REQ | Cond | Type | Priority | Technique | Suite | Automation | Level | Automation note |
+|---|---|---|---|---|---|---|---|---|---|
+| TC-001 | REQ-001 | COND-001 | Positive | P1 | UseCase | Smoke | Auto | UI | |
+| TC-002 | REQ-002 | COND-002 | Negative | P1 | EP | Regression | Auto | API | stable rule |
+| TC-003 | REQ-002, REQ-001 | COND-002 | Negative | P1 | EP | Regression | Auto | API | stable rule |
+| TC-004 | REQ-003 | COND-003 | Boundary | P2 | BVA | Functional | Auto | API | counter boundary, resettable data |
+| TC-005 | REQ-003 | COND-003 | Boundary | P1 | BVA | Regression | Later | API | locked message still unknown (Q-002) |
+| TC-006 | REQ-003 | COND-004 | Positive | P1 | StateTransition | Regression | Auto | API | needs a controllable clock in the test environment |
+| TC-007 | REQ-004 | COND-005 | Boundary | P2 | BVA | Functional | Auto | API | data-driven length check |
+| TC-008 | REQ-004 | COND-005 | Boundary | P2 | BVA | Functional | Auto | API | data-driven length check |
+| TC-009 | REQ-004 | COND-005 | Boundary | P2 | BVA | Functional | Auto | API | data-driven length check |
+| TC-010 | REQ-004 | COND-005 | Boundary | P2 | BVA | Functional | Auto | API | data-driven length check |
+| TC-011 | REQ-005 | COND-006 | Security | P1 | Security | Regression | Auto | API | |
+| TC-012 | REQ-005 | COND-006 | Security | P1 | Security | Regression | Auto | API | |
+| TC-013 | REQ-006 | COND-007 | Network | P1 | ErrorGuessing | Regression | Auto | UI | |
+| TC-014 | REQ-007 | COND-008 | Network | P2 | ErrorGuessing | Functional | Later | UI | offline message unknown (Q-005); then automate with browser offline mode |
+| TC-015 | REQ-008 | COND-009 | UI | P2 | Usability | Functional | Auto | UI | |

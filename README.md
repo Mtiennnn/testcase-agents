@@ -1,6 +1,6 @@
 # Test-case agents cho Claude Code
 
-Bộ agent giúp Claude Code **sinh test case từ spec**: có Steps và Expected rõ ràng, ít trùng lặp, không bịa
+Bộ agent giúp Claude Code **sinh test case từ spec**: có bước làm và kết quả mong đợi rõ ràng, ít trùng lặp, không bịa
 message lỗi, truy vết được từ yêu cầu tới từng test case, và có người duyệt ở các bước quan trọng.
 Tuỳ chọn: biến các test case tự động hoá được thành test Playwright TypeScript.
 
@@ -13,15 +13,17 @@ mỗi bước một agent, xen giữa là các điểm dừng để bạn duyệ
 
 | Bước | Agent | Làm gì | Bạn duyệt |
 |---|---|---|---|
-| 1 | `requirement-analyst` | Tách spec thành REQ nhỏ, chấm rủi ro, liệt kê câu hỏi còn thiếu (không tự đoán) | Gate 1: trả lời câu hỏi, duyệt REQ |
+| 1 | `requirement-analyst` | Tách spec thành REQ nhỏ, chấm rủi ro, phân loại text trên Figma (text cố định được trích dẫn / data mẫu không bao giờ dùng làm giá trị / không rõ thì hỏi), liệt kê câu hỏi còn thiếu | Gate 1: trả lời câu hỏi, duyệt REQ |
 | 2 | `test-designer` | Chọn cần test gì (EP, BVA, bảng quyết định...) và số TC tối thiểu theo rủi ro; ghi rõ phần không test | Gate 2: duyệt phạm vi và số lượng |
-| 3 | `testcase-writer` | Viết TC theo format cố định; phân loại Smoke/Regression và Auto/Manual/Later | |
-| 4 | `testcase-reviewer` | Kiểm tra độc lập: chạy validator, tìm trùng lặp, expected mơ hồ hoặc bịa, thiếu coverage. Tối đa 3 vòng sửa | |
-| 5 | (skill điều phối) | Xuất `testcases.csv` và `rtm.csv` | Gate 3: chốt cuối |
-| 6 | `playwright-writer` | Tuỳ chọn: sinh Playwright TypeScript cho các TC `Auto` | |
+| 3 | `testcase-reviewer` (mode `design`) | Kiểm riêng bước 2 trước khi có TC nào: COND thiếu, trùng, hoặc Planned-TCs quá nhiều. Tối đa 2 vòng, FAIL quay lại designer | |
+| 4 | `testcase-writer` | Một writer viết cả hai bảng (Test Cases 8 cột + Traceability) theo format cố định | |
+| 5 | `testcase-reviewer` (mode `testcase`) | Kiểm độc lập: chạy validator, tìm trùng lặp, expected mơ hồ/bịa, data mẫu Figma bị dùng làm giá trị thật, thiếu coverage. Tối đa 2 vòng, FAIL quay lại designer hoặc writer tuỳ nguyên nhân | |
+| 6 | (skill điều phối) | Xuất `testcases.csv` (từ bảng Test Cases) và `rtm.csv` (từ bảng Traceability) | Gate 3: chốt cuối |
+| 7 | `playwright-writer` | Tuỳ chọn: sinh Playwright TypeScript cho các TC `Auto` | |
 
 Mỗi bộ TC được kiểm tra hai lớp: script `validate_testcases.ts` kiểm phần máy kiểm được
-(đủ trường, truy vết REQ → COND → TC, trùng lặp, expected mơ hồ, coverage), còn agent reviewer kiểm phần ý nghĩa.
+(đủ cột, hai bảng khớp ID, truy vết REQ → COND → TC, trùng lặp, expected mơ hồ, coverage), còn agent reviewer
+kiểm phần ý nghĩa.
 
 ## Cài đặt
 
@@ -34,7 +36,6 @@ Mỗi bộ TC được kiểm tra hai lớp: script `validate_testcases.ts` ki�
 
 ```
 /gen-testcases specs/login/spec.md
-/gen-testcases specs/big-spec.md --parallel     # spec lớn: nhiều writer chạy song song
 /gen-testcases specs/login/spec.md --ui-only    # chỉ test giao diện theo thiết kế
 ```
 
@@ -46,11 +47,11 @@ Kết quả nằm trong `runs/<slug>/`:
 | File | Nội dung |
 |---|---|
 | `00-input.md` | Bản sao spec (và text thiết kế Figma nếu có) |
-| `01-requirements.md` | REQ, rủi ro, câu hỏi và câu trả lời |
+| `01-requirements.md` | REQ, rủi ro, câu hỏi/câu trả lời, danh sách data mẫu thấy trên Figma (`## Design Sample Data`) |
 | `02-test-design.md` | Điều kiện test (COND), kỹ thuật, phần không test |
-| `03-testcases.md` | Test case |
-| `04-review-round<N>.md` | Kết quả từng vòng review |
-| `testcases.csv`, `rtm.csv` | Xuất ra để mở bằng Excel hoặc import Jira, TestRail |
+| `03-testcases.md` | Test case: bảng `## Test Cases` (8 cột, cho tester) + bảng `## Traceability` (REQ/Cond/Type/...), nối bằng ID |
+| `04-review-round<N>.md` | Kết quả từng vòng review (mode `design` hoặc `testcase`) |
+| `testcases.csv`, `rtm.csv` | `testcases.csv` = bảng Test Cases nguyên văn (mở bằng Excel/Sheet); `rtm.csv` = REQ → COND → TC từ bảng Traceability (import Jira, TestRail) |
 
 Mẹo:
 - Spec càng cụ thể (message lỗi, giới hạn, vai trò) thì TC càng tốt. Cái gì thiếu, agent sẽ hỏi: hãy trả lời
@@ -74,6 +75,11 @@ Cần kết nối Figma: trong desktop app chọn **Connect Figma**; ở termina
 Mỗi frame chỉ được đọc **một lần** và lưu vào `runs/<slug>/figma/<node>.md` (kèm `.png`); text trên thiết kế được
 chép vào `00-input.md` nên được kiểm như text trong spec. Lần chạy sau dùng lại bản đã lưu, vì Figma giới hạn số
 lượt gọi. Figma chỉ cho biết giao diện; quy tắc nghiệp vụ (giới hạn, thời gian, phân quyền) vẫn phải nằm trong spec.
+
+Text trên Figma được phân làm hai loại: **text cố định** (label, nút, tab, tiêu đề cột) trích làm Source của REQ;
+**data mẫu** (tên người/kênh/dự án, email, số liệu, ngày, ID, nội dung dòng trong bảng) không bao giờ thành giá
+trị thật trong test case - được liệt kê một lần vào `01-requirements.md` § `## Design Sample Data` để writer và
+reviewer biết mà tránh. Loại nào không rõ thì phân tích viên hỏi thay vì đoán.
 
 Với `--ui-only`, spec có thể chỉ gồm link Figma. Chỉ sinh TC cho text, phần tử và thứ tự, loại control, các trạng
 thái được vẽ (lỗi, disabled, loading, trống), điều hướng và responsive; các nhóm khác ghi vào `## Not Tested`.
@@ -113,13 +119,19 @@ npm run validate -- --input runs/<slug>/00-input.md --reqs runs/<slug>/01-requir
   --design runs/<slug>/02-test-design.md --tc runs/<slug>/03-testcases.md
 ```
 
+Trước khi có `03-testcases.md` (ngay sau `test-designer`), kiểm riêng `01`+`02`:
+
+```
+npm run validate -- --mode design --reqs runs/<slug>/01-requirements.md --design runs/<slug>/02-test-design.md
+```
+
 | Tham số | Tác dụng |
 |---|---|
+| `--mode design` | Chỉ kiểm `01`+`02` (COND thiếu/trùng/quá nhiều), không cần `--tc` |
 | `--input` | Đối chiếu REQ với spec gốc (câu trích có thật, mọi quy tắc đều được trích) |
 | `--strict` | Coi cảnh báo là lỗi |
-| `--export <file>` | Xuất test case ra CSV (chỉ khi đạt) |
-| `--rtm <file>` | Xuất ma trận truy vết REQ → COND → TC ra CSV (chỉ khi đạt) |
-| `--conds COND-001,...` | Chỉ kiểm một phần (khi nhiều writer chạy song song) |
+| `--export <file>` | Xuất bảng Test Cases (8 cột) ra CSV (chỉ khi đạt) |
+| `--rtm <file>` | Xuất ma trận truy vết REQ → COND → TC từ bảng Traceability ra CSV (chỉ khi đạt) |
 
 **Kiểm test Playwright khớp với test case** (thiếu, thừa, trùng, `test.only`, `waitForTimeout`, `expect(true)`):
 
