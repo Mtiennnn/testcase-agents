@@ -46,47 +46,45 @@ End the file with:
   (Happy, Negative, Boundary, UI, Security, Network) with no TC MUST be named here with its reason.
 - `## Coverage` — REQ -> COND list and `Total planned TCs: N`.
 
-## 03-testcases.md  (HOW to test)
+## 03-testcases.md  (HOW to test — strict 8-column table)
+
+ID | Test Case Description | Test Case Procedure | Test Data | Expected Output | Test date | Result | Note
 
 ```
-### TC-001 | Login fails with wrong password
-- REQ: REQ-001
-- Cond: COND-001
-- Type: Negative            <!-- Positive | Negative | Boundary | UI | Security | Network | Perf -->
-- Priority: P1              <!-- P1 critical | P2 major | P3 minor -->
-- Technique: EP
-- Suite: Regression          <!-- Smoke | Functional | Regression -->
-- Automation: Auto           <!-- Auto | Manual | Later -->
-- Level: API                 <!-- Unit | API | UI -->
-- Automation note: required only for Manual / Later: why
-- Preconditions: User "alice" exists and is active
-- Test data: username=alice; password=WrongPass1
-- Steps:
-  1. Open the login page
-  2. Enter the test data and click "Login"
-- Expected:
-  2. Login is rejected:
-  - Error "Invalid username or password" is shown
-  - User stays on the login page
-  - No session cookie is set
+TC-001 | Xác minh rằng khi nhập sai mật khẩu thì đăng nhập thất bại
+Test Case Procedure:
+Precondition: tài khoản "alice" đang active
+1. Mở trang đăng nhập
+2. Nhập username, password
+3. Ấn "Đăng nhập"
+Test Data:
+username=alice
+password=WrongPass1
+Expected Output:
+3. Đăng nhập thất bại:
+- Hiện lỗi "Sai tên đăng nhập hoặc mật khẩu"
+- Vẫn ở trang đăng nhập
+Test date:
+Result:
+Note:
 ```
-
-Type ↔ coverage group: Positive = Happy path · Negative · Boundary · UI (also legacy `Usability`)
-· Security (XSS, SQLi, authN/authZ, leaks) · Network (offline, timeout, double submit) · Perf.
 
 Rules
-- Every TC traces to ≥1 REQ and exactly 1 COND.
-- `Expected` items are numbered by the step they verify; the LAST step MUST have one.
-  Intermediate steps need an Expected only when there is something worth checking.
-- An Expected item with ONE check stays on one line. With 2+ checks, end the numbered line with a short
-  lead-in and a colon, then put each check on its own `- ` line under it (never join checks with `;`).
-  One observable fact per bullet, so a tester ticks them one by one and automation gets one assert each.
-- Expected = observable fact (UI text, status code, DB value, state). Never "works correctly".
-- One TC = one verification goal. No bundling of unrelated checks. Steps ≤ 6 where possible.
-- Independent: own Preconditions, own unique data (no user shared with a stateful TC),
-  never refers to another TC ("same as TC-002" is forbidden). Runs in any order.
-- `Test data` is `key=value; key=value` (or `N/A`) so it can become a data table in automation.
-- Text in "double quotes" inside Expected must exist in the spec or in a human answer.
-  Unknown text = `[TBD-Qnnn]`, pointing to an open question.
-- A High-risk REQ needs at least one Negative, Boundary or Security TC.
-- No TC without a COND. No COND without a TC. No in-scope REQ without a COND.
+- `ID`: `TC-001`, `TC-002`... sequential, never reused (even across review rounds).
+- `Test Case Description`: one sentence, ≤ 25 words, "Xác minh rằng khi <điều kiện> thì <kết quả>".
+- `Test Case Procedure`: a `Precondition:` line, then 3–6 numbered steps, one action per step. No data
+  values here — those go in `Test Data`.
+- `Test Data`: one `key=value` per line, real values (never "giá trị hợp lệ"). A Negative TC changes
+  exactly one field from the baseline data.
+- `Expected Output` items are numbered by the step they verify; the LAST step MUST have one; max 4 items.
+  An item with ONE check stays on one line. With 2+ checks, end the numbered line with a short lead-in and
+  a colon, then put each check on its own `- ` line under it (never join checks with `;`).
+- Expected = observable fact (UI text, status code, field value, state). Never "hoạt động đúng" / "hợp lý".
+- `Test date`, `Result`, `Note` are left blank for the tester to fill in.
+- One TC = one verification goal. No bundling of unrelated checks.
+- Independent: own Precondition, own unique Test Data (no user shared with a stateful TC), never refers
+  to another TC ("same as TC-002" is forbidden). Runs in any order.
+- Text in "double quotes" inside Expected Output must exist in the spec or in a human answer. If it
+  doesn't, ask the human before writing the TC — never invent it.
+- Same rule + same expected result across conditions → merge into one TC instead of two.
+- No TC without a COND from `02-test-design.md`. No COND without a TC.
